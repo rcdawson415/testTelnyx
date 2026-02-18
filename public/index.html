@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Ops — Voice Agent Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"></script>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0e17;
+      --surface: #111827;
+      --surface-2: #1a2236;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.3);
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.3);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.3);
+      --orange: #f59e0b;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                  radial-gradient(ellipse at 70% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      background: rgba(10, 14, 23, 0.8);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: 'Space Mono', monospace;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--green-glow); }
+      50% { opacity: 0.7; box-shadow: 0 0 0 6px transparent; }
+    }
+
+    /* MAIN */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    }
+
+    .card-header {
+      padding: 32px 32px 0;
+      text-align: center;
+    }
+
+    .card-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.3px;
+    }
+
+    .card-header p {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* PHONE INPUT */
+    .phone-section {
+      padding: 28px 32px;
+    }
+
+    .input-group {
+      position: relative;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .phone-input {
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 20px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .phone-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .phone-input::placeholder {
+      color: #334155;
+      font-weight: 400;
+    }
+
+    /* CALL BUTTON */
+    .call-section {
+      padding: 0 32px 32px;
+    }
+
+    .call-btn {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .call-btn.idle {
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      color: white;
+      box-shadow: 0 4px 20px var(--accent-glow), 0 0 0 1px rgba(255,255,255,0.1) inset;
+    }
+
+    .call-btn.idle:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--accent-glow), 0 0 0 1px rgba(255,255,255,0.15) inset;
+    }
+
+    .call-btn.idle:active { transform: translateY(0); }
+
+    .call-btn.calling {
+      background: linear-gradient(135deg, var(--green), #059669);
+      color: white;
+      box-shadow: 0 4px 20px var(--green-glow);
+      animation: calling-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes calling-pulse {
+      0%, 100% { box-shadow: 0 4px 20px var(--green-glow); }
+      50% { box-shadow: 0 4px 40px var(--green-glow), 0 0 60px var(--green-glow); }
+    }
+
+    .call-btn.error {
+      background: linear-gradient(135deg, var(--red), #dc2626);
+      color: white;
+      box-shadow: 0 4px 20px var(--red-glow);
+    }
+
+    .call-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-icon {
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* WAVE ANIMATION */
+    .wave-container {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      height: 100%;
+      background: white;
+      border-radius: 2px;
+      animation: wave 1.2s ease-in-out infinite;
+    }
+
+    .wave-bar:nth-child(1) { animation-delay: 0s; }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.6s; }
+
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+
+    /* CALL LOG */
+    .call-log {
+      border-top: 1px solid var(--border);
+      padding: 24px 32px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .call-log h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .log-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .log-time {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #475569;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+
+    .log-msg { line-height: 1.4; }
+    .log-msg.success { color: var(--green); }
+    .log-msg.error { color: var(--red); }
+    .log-msg.info { color: var(--accent); }
+    .log-msg.warn { color: var(--orange); }
+
+    /* FOOTER */
+    footer {
+      padding: 20px 40px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'Space Mono', monospace;
+    }
+
+    .tech-stack {
+      display: flex;
+      gap: 16px;
+    }
+
+    .tech-badge {
+      padding: 4px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    @media (max-width: 600px) {
+      nav, main, footer { padding-left: 20px; padding-right: 20px; }
+      .card-header, .phone-section, .call-section, .call-log { padding-left: 24px; padding-right: 24px; }
+      .tech-stack { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <nav>
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <span>ZERO OPS</span>
+      </div>
+      <div class="nav-status">
+        <span class="status-dot"></span>
+        <span>Voice Agent Online</span>
+      </div>
+    </nav>
+
+    <main>
+      <div class="card">
+        <div class="card-header">
+          <h1>Voice Agent Demo</h1>
+          <p>Enter a phone number and click call. A Telnyx AI voice agent will call, deliver a greeting, and disconnect.</p>
+        </div>
+
+        <div class="phone-section">
+          <div class="input-group">
+            <label>Phone Number</label>
+            <input
+              class="phone-input"
+              type="tel"
+              v-model="phoneNumber"
+              placeholder="+1 (555) 123-4567"
+              :disabled="callState !== 'idle'"
+              @keyup.enter="initiateCall"
+            />
+          </div>
+        </div>
+
+        <div class="call-section">
+          <button
+            class="call-btn"
+            :class="callState"
+            :disabled="!canCall"
+            @click="initiateCall"
+          >
+            <template v-if="callState === 'idle'">
+              <span class="btn-icon">📞</span>
+              <span>Start Voice Agent Call</span>
+            </template>
+            <template v-else-if="callState === 'calling'">
+              <div class="wave-container">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+              </div>
+              <span>Agent Speaking...</span>
+            </template>
+            <template v-else-if="callState === 'error'">
+              <span class="btn-icon">⚠️</span>
+              <span>Retry Call</span>
+            </template>
+          </button>
+        </div>
+
+        <div class="call-log" v-if="logs.length > 0">
+          <h3>Call Activity</h3>
+          <div class="log-entry" v-for="log in reversedLogs" :key="log.id">
+            <span class="log-time">{{ log.time }}</span>
+            <span class="log-msg" :class="log.type">{{ log.message }}</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span>&copy; 2026 Zero Ops</span>
+      <div class="tech-stack">
+        <span class="tech-badge">Vue 3</span>
+        <span class="tech-badge">AWS Lambda</span>
+        <span class="tech-badge">Telnyx</span>
+        <span class="tech-badge">Amplify</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+      setup() {
+        const phoneNumber = ref('');
+        const callState = ref('idle'); // idle | calling | error
+        const logs = ref([]);
+        let logId = 0;
+
+        // Same-origin — Express serves both the frontend and API
+        const API_URL = '/api';
+
+        const canCall = computed(() => {
+          if (callState.value === 'calling') return false;
+          const cleaned = phoneNumber.value.replace(/[\s\-\(\)]/g, '');
+          return cleaned.length >= 10;
+        });
+
+        const reversedLogs = computed(() => [...logs.value].reverse());
+
+        function addLog(message, type = 'info') {
+          const now = new Date();
+          const time = now.toLocaleTimeString('en-US', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+          });
+          logs.value.push({ id: ++logId, time, message, type });
+        }
+
+        async function initiateCall() {
+          if (!canCall.value) return;
+
+          // Clean the phone number — ensure E.164 format
+          let cleaned = phoneNumber.value.replace(/[\s\-\(\)\.]/g, '');
+          if (!cleaned.startsWith('+')) {
+            cleaned = '+1' + cleaned; // Default US
+          }
+
+          callState.value = 'calling';
+          addLog(`Initiating call to ${cleaned}...`, 'info');
+
+          try {
+            const res = await fetch(`${API_URL}/call`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ to: cleaned })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+              throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
+            addLog(`Call initiated! ID: ${data.call_control_id?.slice(0, 12)}...`, 'success');
+            addLog('Voice agent is connecting to the recipient...', 'info');
+
+            // Poll for real call status
+            const callId = data.call_control_id;
+            const pollInterval = setInterval(async () => {
+              try {
+                const statusRes = await fetch(`${API_URL}/status/${encodeURIComponent(callId)}`);
+                if (statusRes.status === 404) {
+                  // Call no longer tracked — it ended
+                  clearInterval(pollInterval);
+                  addLog('Call ended.', 'success');
+                  callState.value = 'idle';
+                  return;
+                }
+                const statusData = await statusRes.json();
+                if (statusData.status === 'completed') {
+                  clearInterval(pollInterval);
+                  addLog('Voice agent completed the call.', 'success');
+                  callState.value = 'idle';
+                }
+              } catch (e) {
+                // ignore poll errors
+              }
+            }, 2000);
+
+            // Safety timeout — reset after 60s no matter what
+            setTimeout(() => {
+              clearInterval(pollInterval);
+              if (callState.value === 'calling') {
+                callState.value = 'idle';
+              }
+            }, 60000);
+
+          } catch (err) {
+            addLog(`Call failed: ${err.message}`, 'error');
+            callState.value = 'error';
+
+            // Reset to idle after a moment
+            setTimeout(() => { callState.value = 'idle'; }, 3000);
+          }
+        }
+
+        return { phoneNumber, callState, canCall, logs, reversedLogs, initiateCall };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
